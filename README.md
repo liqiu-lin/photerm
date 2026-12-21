@@ -126,6 +126,7 @@ raise SystemExit(y != [[7, 10], [15, 22]])'
 
 - **提交问题 / 高速协议定制需求**：**[GitHub Issues](https://github.com/liqiu-lin/photerm/issues)**（报 Bug 请顺手附上系统版本、`nvidia-smi` 输出、复现步骤与报错信息，注意删掉内网口令和密钥）
 - **开发者微信**：`Berlinfever`（备注 `photerm`，欢迎沟通反馈或申请试点实测）
+- **联系邮箱**：`lincupid745@gmail.com`
 - **平台私信**：点击仓库右上角作者主页联系
 
 ## 七、支持开发者（自愿打赏）
