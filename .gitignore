@@ -1,0 +1,8 @@
+# Do not commit binary installers or local artifacts into the public facade repo.
+# Upload installers as Releases / attachments instead.
+*.tar.gz
+*.zip
+*.exe
+*.sha256
+SHA256.txt
+PROMO_POSTS.md
