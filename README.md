@@ -46,7 +46,7 @@ Download and verify from **[GitHub Releases](https://github.com/liqiu-lin/photer
 | Platform | File | Size | SHA-256 | Notes |
 | --- | --- | --- | --- | --- |
 | **Linux (Host + Member, Published)** | `photerm-linux-0.1.1-rc.23-install.tar.gz` | `2,410,236` bytes | `1e2e60df032de26aa5c18bb534efe43c1ba400409224225a12a39eb360b803e8` | Ubuntu 22.04 / 24.04 x86_64, includes MIT Transport Plugin SDK |
-| **Windows WSL2 (Member, Pending Upload)** | `photerm-windows-desktop-wsl-0.1.1-rc.23.zip` | `99,728,970` bytes | `61afcf131e26c0bb24b2fccf311f17868721c498b50feb0a2c1d26900b1c7c2a` | Windows desktop/laptop member client (WSL2-based, embeds `rc.23`) |
+| **Windows WSL2 (Member, Published)** | `photerm-windows-desktop-wsl-0.1.1-rc.23.zip` | `99,728,970` bytes | `61afcf131e26c0bb24b2fccf311f17868721c498b50feb0a2c1d26900b1c7c2a` | Windows desktop/laptop member client (WSL2-based, embeds `rc.23`) |
 
 - **Requirements**: Ubuntu 22.04 / 24.04 x86_64, Bash, Python 3 with `tarfile.data_filter`; working NVIDIA driver (`nvidia-smi`) on host; CUDA-enabled PyTorch on member. **Trusted LAN only** (TCP `9527` / `19527`, UDP `19529`) — do not expose to the public internet.
 
