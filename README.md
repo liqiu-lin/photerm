@@ -1,71 +1,63 @@
-# Photerm
+# Photerm — Share a GPU workstation from your laptop
 
-**A lightweight GPU memory elastic sharing and compute scheduling tool for research labs and small AI R&D teams.**
+**Run PyTorch from your own Python environment using an NVIDIA GPU on your lab’s network.** Your laptop can be GPU-free. Photerm sends supported CUDA operations to a shared Ubuntu workstation over a trusted LAN.
 
-No Kubernetes or Slurm required. Let a single GPU host safely and efficiently serve multiple team members, addressing exclusive occupation, idle VRAM lockup, and low effective utilization. Team members invoke NVIDIA GPUs on other machines in the same LAN directly from their own computers or laptops (Linux / Windows WSL2), keeping local code, environments, and workflows unchanged.
+**[中文介绍与安装指南](https://gitee.com/phototerm/photerm)**　[Download rc.23](https://github.com/liqiu-lin/photerm/releases/tag/v0.1.1-rc.23)　[Download from Gitee](https://gitee.com/phototerm/photerm/releases/tag/v0.1.1-rc.23)　[Report an issue](https://github.com/liqiu-lin/photerm/issues)
 
-> **Current Beta: `0.1.1-rc.23` (2026-12-20)**  
-> **[Releases](https://github.com/liqiu-lin/photerm/releases)** · **[Issues](https://github.com/liqiu-lin/photerm/issues)** · **[中文文档 / China Mirror (Gitee)](https://gitee.com/phototerm/photerm)**  
-> Compatible with Ubuntu 22.04 / 24.04 x86_64. Single-host LAN sharing runs activation-free during public beta (until `2027-03-31 UTC`). Ships with the MIT-licensed Transport Plugin SDK.
+**Free public beta, 0.1.1-rc.23.** Single-host LAN sharing requires no activation through March 31, 2027 (UTC).
 
----
+## What you can try
 
-## 1. Comparison with Traditional Approaches
+- **Debug a model from your laptop.** Keep your code and environment on your machine. Once connected, try `photerm run -- python3 train.py` with a small training job.
+- **Run two experiments on one GPU.** Photerm tracks memory quotas per worker and schedules competing jobs. Check the host dashboard to see active tasks and memory use before launching another run.
+- **Let a teammate use idle memory.** With idle eviction enabled, eligible allocations can move to host RAM. A job may have to wait for GPU memory when it resumes.
 
-Labs and small R&D teams typically share **1–4 GPU hosts** among multiple members:
+## Pick a download for each computer
 
-| Dimension | Shared SSH / Manual Scheduling | Kubernetes + Commercial Pooling | Cloud GPU Platforms | **Photerm** |
-| --- | --- | --- | --- | --- |
-| **Deployment & Ops** | Low, relies on manual coordination | High, requires dedicated ops | Low, ongoing hourly billing | **Lightweight single-host setup, no dedicated ops** |
-| **Code / Data / Env** | Moved to host, easy conflicts | Requires YAML, images & mounts | Data uploaded to third parties | **Stays local, zero code changes, no command prefix** |
-| **Idle VRAM Handling** | Idle processes lock full GPU VRAM | Requires extra eviction policies | Billed while allocated | **Auto-swaps idle VRAM to host RAM; releases on exit** |
-| **Switching & Reclaim** | Manual messaging / killing jobs | Queue & platform workflows | Manual migration | **One-command start, join, pause new jobs & resume** |
-| **Transport Extensibility** | No transport abstraction | Coupled to heavy stack | Coupled to cloud vendor | **Built-in TCP/IP; MIT Transport Plugin API (ABI v1)** |
+Use the release assets above. The repository ZIP does not include the runtime. Install Photerm on both machines. You don’t need Kubernetes or Slurm.
 
-## 2. Two Core Capabilities
+| Machine | Requirements | Files |
+| --- | --- | --- |
+| GPU workstation | Ubuntu 22.04 or 24.04 x86_64 with a working NVIDIA driver (`nvidia-smi`) | `photerm-linux-0.1.1-rc.23-install.tar.gz` and `SHA256.txt` |
+| Linux client | Either Ubuntu version above and a CUDA build of PyTorch | Same Linux archive and checksum file |
+| Windows client | WSL2 with CUDA-enabled PyTorch inside Linux | `photerm-windows-desktop-wsl-0.1.1-rc.23.zip` and its `.zip.sha256` file |
 
-### 1. Single-GPU Elastic Memory Sharing & Isolation (Primary)
-- **Safe multi-user sharing on one GPU**: Per-process VRAM accounting, quota protection, and isolation reduce single scripts or notebooks locking up the entire card.
-- **Automatic idle VRAM eviction**: Idle, suspended tasks can automatically swap unused VRAM to host RAM to free physical memory for active training jobs; VRAM and quotas release immediately on clean exit.
-- **Fair compute sharing & live dashboard**: Fair scheduling across concurrent tasks plus a single-host web dashboard (default `http://<host-ip>:19527`) showing VRAM utilization, active tasks, and quotas.
+**Trusted LAN only.** Keep TCP 9527 (compute), TCP 19527 (dashboard) and UDP 19529 (discovery) off the public internet. Data needed for computation travels over the network. Share the token privately with authorized members. You cannot revoke it for just one person.
 
-### 2. Decoupled Compute & Transparent Forwarding
-- **Zero code changes, prefix-free execution**: After enabling transparent mode (`photerm enable`), run `python3 train.py`, `torchrun`, or standard CUDA workloads directly and transparently on the remote GPU host (`photerm disable` cleanly reverts).
-- **Smart placement & GPU selection**: Supports running small tasks locally and dispatching larger tasks remotely, matching available GPUs using historical VRAM profiles.
+## Run your first calculation
 
-## 3. Open Transport Protocol + Closed Core
+### 1. Install on the host and each Linux client
 
-- **Ready out of the box**: Built-in optimized TCP/IP transport (default port `9527`) works over standard LAN Ethernet.
-- **MIT-licensed Transport Plugin SDK**: Byte-stream transport is abstracted behind a standalone C/C++ interface shipped in the installer: `share/photerm/sdk/include/photerm_transport_v1.h` and `transport_plugin_tcp_example.c`. Teams and hardware vendors can adapt **USB4 / Thunderbolt, high-speed optical modules, or RDMA / RoCE**, or open a request via **[GitHub Issues](https://github.com/liqiu-lin/photerm/issues)**.
-- **Clear architecture boundary**: CUDA virtualization, elastic memory management, and scheduling remain closed-source compiled binaries (`0.1.1-rc.23` strips all 21 Linux ELFs of `.symtab`, `.debug_*`, and `.comment`).
-
-## 4. Downloads & Quick Start (`0.1.1-rc.23`)
-
-Download and verify from **[GitHub Releases](https://github.com/liqiu-lin/photerm/releases)** (China mirror: **[Gitee](https://gitee.com/phototerm/photerm/releases)**):
-
-| Platform | File | Size | SHA-256 | Notes |
-| --- | --- | --- | --- | --- |
-| **Linux (Host + Member, Published)** | `photerm-linux-0.1.1-rc.23-install.tar.gz` | `2,410,236` bytes | `1e2e60df032de26aa5c18bb534efe43c1ba400409224225a12a39eb360b803e8` | Ubuntu 22.04 / 24.04 x86_64, includes MIT Transport Plugin SDK |
-| **Windows WSL2 (Member, Published)** | `photerm-windows-desktop-wsl-0.1.1-rc.23.zip` | `99,728,970` bytes | `61afcf131e26c0bb24b2fccf311f17868721c498b50feb0a2c1d26900b1c7c2a` | Windows desktop/laptop member client (WSL2-based, embeds `rc.23`) |
-
-- **Requirements**: Ubuntu 22.04 / 24.04 x86_64, Bash, Python 3 with `tarfile.data_filter`; working NVIDIA driver (`nvidia-smi`) on host; CUDA-enabled PyTorch on member. **Trusted LAN only** (TCP `9527` / `19527`, UDP `19529`) — do not expose to the public internet.
+Use Bash and Python 3 with `tarfile.data_filter`. Put the archive and checksum file in the same empty directory and open a terminal there. For a Windows client, do this step on the host only.
 
 ```bash
-# 1. Install on both host and member (Linux)
 sha256sum -c SHA256.txt &&
 tar -xzf photerm-linux-0.1.1-rc.23-install.tar.gz &&
 cd photerm-linux-development &&
 sh install.sh install --prefix "$HOME/photerm" &&
 sh install.sh verify --prefix "$HOME/photerm" &&
 export PATH="$HOME/photerm/bin:$PATH"
+```
 
-# 2. Start sharing on GPU host (no activation needed during beta)
+In a new shell, run `export PATH="$HOME/photerm/bin:$PATH"` again.
+
+### 2. Start sharing on the GPU workstation
+
+```bash
 photerm license status
 photerm start --share
 photerm status
-# Pause new sessions: photerm pause | Resume: photerm resume | Stop: photerm stop
+```
 
-# 3. Join and verify from member machine
+Send the displayed host address and token privately to the client. Open `http://<host-ip>:19527` for the dashboard. Choose a quiet period for the first test.
+
+### 3. Join from your computer
+
+**Windows:** Verify the ZIP against the SHA-256 below. The beta app is unsigned. After checking its source and checksum, extract it to a local drive. Open `启动_Photerm.bat` or `photerm-preview.exe` and follow `使用说明.txt`. Use Python inside WSL2. Native Windows Python forwarding is not supported.
+
+**Linux:** Run this in Bash. The token stays hidden while you type.
+
+```bash
 (
   read -rp 'Host address (IP or IP:port): ' node
   read -rsp 'Share token: ' token
@@ -73,30 +65,60 @@ photerm status
   [[ -n "$node" && -n "$token" ]] || exit 1
   photerm join "$node" --token-stdin <<< "$token"
 )
-photerm run -- python3 -c 'import torch; x = torch.tensor([[1., 2.], [3., 4.]], device="cuda"); y = (x @ x).cpu().tolist(); print(torch.cuda.get_device_name(0), y); raise SystemExit(y != [[7, 10], [15, 22]])'
 ```
 
-**Windows member client**: extract to a local drive folder and run `启动_Photerm.bat` (or `photerm-preview.exe`), following the bundled `使用说明.txt`. The beta build is unsigned; click **More info → Run anyway** if SmartScreen prompts.
+### 4. Verify the result from Linux or WSL2
 
-## 5. Scope & Honest Boundaries
+Run this in the client environment where you installed CUDA-enabled PyTorch.
 
-- **Tested hardware**: Verified on consumer NVIDIA GPUs (e.g., RTX 5060 Ti 16 GB). Public benchmarks on H100 / H200 have **not** been conducted — no unverified uplift figures are claimed. Labs with real workloads are welcome to apply for a free pilot test.
-- **Network bandwidth**: Default cross-machine forwarding uses LAN TCP; very large or high-frequency cross-network transfers are bounded by physical NIC bandwidth. Same-host sharing or future high-speed transport plugins help alleviate this bottleneck.
-- **Deployment & plugin scope**: Current focus is **single-host LAN sharing** (trusted intranet only). Custom transport plugins currently apply to standalone `photerm-server` direct connections; multi-host resource pools and non-TCP hardware plugins under isolated mode (`photerm-node` / `photerm start --share`) are roadmap items.
-- **LLM inference note**: For per-token LLM inference, deploy `vLLM` API directly on the GPU host rather than forwarding individual CUDA calls over the network.
-- **Windows & shared tokens**: Windows currently uses the WSL2 forwarding path only (no native Windows Python forwarding yet). LAN shared tokens are shared across members without per-member revocation; actual idle VRAM reclaimed depends on driver behavior, allocation strategy, and task state.
+```bash
+photerm run -- python3 -c 'import torch
+x = torch.tensor([[1., 2.], [3., 4.]], device="cuda")
+y = (x @ x).cpu().tolist()
+print(torch.cuda.get_device_name(0), y)
+raise SystemExit(y != [[7, 10], [15, 22]])'
+```
 
-## 6. Feedback, Contact & Support
+Look for the **host GPU name** and **`[[7.0, 10.0], [15.0, 22.0]]`**. Confirm the session on the host dashboard, then try your own project. To run supported commands without the prefix, use `photerm enable`. Revert with `photerm disable`.
 
-- **Issues / Custom high-speed transport requests**: **[GitHub Issues](https://github.com/liqiu-lin/photerm/issues)** (please include OS version, `nvidia-smi` output, repro steps, and logs with secrets/tokens removed)
-- **WeChat**: `Berlinfever` (note `photerm`)
-- **Email**: `lincupid745@gmail.com`
-- **Support (optional)**: Star the repo, share real-world feedback, or optionally support development via WeChat Pay below (does not affect beta features):
+On the host, `photerm pause` blocks new sessions while existing work continues. Use `photerm resume` to accept new sessions again. Only run `photerm stop` once all sessions have ended.
 
-<p align="left">
-  <img src="assets/wechat-pay-qr.jpg" alt="WeChat Pay tip jar" width="220" />
-</p>
+## Help us improve the beta
 
-## License
+**Where did you get stuck?** If it worked, we’d also like to know which GPU, framework and workload you used. We’re particularly interested in labs and small teams sharing a workstation.
+
+[Open an issue](https://github.com/liqiu-lin/photerm/issues), email `lincupid745@gmail.com` or contact `Berlinfever` on WeChat (mention `photerm`).
+
+```text
+Host OS, GPU and driver:
+Client OS, Python and PyTorch versions:
+What I tried to run:
+Where I got stuck or what surprised me:
+Error text with tokens, keys, internal addresses and private paths removed:
+```
+
+## Scope and limits
+
+- The beta focuses on one shared host. Tests include the RTX 5060 Ti. We have no published H100 or H200 benchmarks. Memory reclamation depends on the driver, allocation strategy and task state. Fair scheduling provides no hardware partition or guaranteed throughput.
+- TCP is the default transport. Bandwidth and latency matter for large or frequent transfers. For token-by-token LLM inference, consider running a vLLM API directly on the host.
+- The installer includes a transport plugin header and TCP example under `share/photerm/sdk/`. Custom plugins currently work with direct connections to standalone `photerm-server`. Multi-host pools and non-TCP plugins for isolated nodes remain roadmap items.
+
+## SHA-256 and license
+
+Linux archive (2,410,236 bytes)
+
+`1e2e60df032de26aa5c18bb534efe43c1ba400409224225a12a39eb360b803e8`
+
+Windows WSL2 ZIP (99,728,970 bytes)
+
+`61afcf131e26c0bb24b2fccf311f17868721c498b50feb0a2c1d26900b1c7c2a`
 
 The virtualization, elastic memory management, and scheduling engine binaries are closed-source (**All rights reserved**); no core source code is distributed in this repository or its release packages. The bundled transport plugin SDK (`share/photerm/sdk/`) is licensed under the **MIT License**. Do not decompile, resell, or redistribute the closed-source release binaries without permission.
+
+## Optional support
+
+If Photerm helps your team, share it with a colleague or star the repository. Donations are optional and do not affect beta access.
+
+<p align="left">
+  <img src="assets/wechat-pay-qr.jpg" alt="Optional WeChat donation" width="180" />
+</p>
