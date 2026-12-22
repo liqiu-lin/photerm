@@ -1,16 +1,30 @@
-# Photerm — Share a GPU workstation from your laptop
+# Photerm — GPU pooling over a LAN, no cluster required
 
-**Run PyTorch from your own Python environment using an NVIDIA GPU on your lab’s network.** Your laptop can be GPU-free. Photerm sends supported CUDA operations to a shared Ubuntu workstation over a trusted LAN.
+**Turn one NVIDIA workstation into a shared GPU pool. Run Python on your own computer, forward CUDA calls over the LAN, and manage GPU memory and compute across users.**
+
+Suppose you pause a notebook to inspect a prediction while a colleague starts training. With idle eviction enabled, Photerm can move eligible allocations to host RAM so your colleague can use the freed VRAM. When you resume, your job may need to wait for space.
 
 **[中文介绍与安装指南](https://gitee.com/phototerm/photerm)**　[Download rc.23](https://github.com/liqiu-lin/photerm/releases/tag/v0.1.1-rc.23)　[Download from Gitee](https://gitee.com/phototerm/photerm/releases/tag/v0.1.1-rc.23)　[Report an issue](https://github.com/liqiu-lin/photerm/issues)
 
 **Free public beta, 0.1.1-rc.23.** Single-host LAN sharing requires no activation through March 31, 2027 (UTC).
 
-## What you can try
+## How a team shares one GPU
 
-- **Debug a model from your laptop.** Keep your code and environment on your machine. Once connected, try `photerm run -- python3 train.py` with a small training job.
-- **Run two experiments on one GPU.** Photerm tracks memory quotas per worker and schedules competing jobs. Check the host dashboard to see active tasks and memory use before launching another run.
-- **Let a teammate use idle memory.** With idle eviction enabled, eligible allocations can move to host RAM. A job may have to wait for GPU memory when it resumes.
+- **Skip cluster setup.** Install Photerm on both ends. Run `photerm start --share` on the host to start sharing, LAN discovery and the dashboard. No Kubernetes, Slurm or per-user Python environments on the server are required.
+- **Manage a single-host GPU pool.** Set per-process VRAM limits, schedule competing workloads and see active jobs and memory use on one dashboard. This beta does not combine multiple hosts into a pool.
+- **Forward CUDA calls over a trusted LAN.** Your laptop can be GPU-free. After joining, try `photerm run -- python3 train.py` or use `photerm enable` to keep your usual command. Python runs locally. Supported CUDA calls and the data they need travel to the workstation.
+- **Bring your own transport protocol.** TCP/IP works out of the box. The MIT-licensed transport SDK lets you replace the byte stream without rewriting CUDA forwarding or scheduling. Custom plugins currently work with a standalone Linux `photerm-server` in direct mode. Shared mode uses TCP.
+
+## Where Photerm fits
+
+| Existing approach | When to try Photerm |
+| --- | --- |
+| SSH with Python running on the server | Keep the local interpreter, dependencies and debugger while offloading GPU work. |
+| [NVIDIA MIG](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/introduction.html) partitions supported hardware into isolated instances | Share idle memory among trusted teammates over a LAN. Choose MIG when hardware isolation is essential. |
+| [HAMi](https://project-hami.io/docs) allocates GPU resources to Kubernetes workloads | Share a single workstation without setting up a cluster or packaging scripts into containers. |
+| [OrionX](https://virtaitech.com/solution?id=4h3h0mhv8hpwm089h98vse02cx) pools heterogeneous data-center resources and supports remote access | Start with one existing NVIDIA workstation or test a custom transport in direct mode. |
+
+**Building a transport?** See `photerm_transport_v1.h` and the TCP example in `share/photerm/sdk/`. Your plugin provides a reliable, ordered byte stream. RDMA and USB4 require separate implementations and are not bundled.
 
 ## Pick a download for each computer
 
